@@ -1,13 +1,12 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using mysql_dotnet_practice.Authentication;
-using mysql_dotnet_practice.Database;
+using mysql_dotnet_practice.Api;
 
 IServiceProvider services = BuildServices();
-IAuthenticationProvider authenticationProvider = services.GetRequiredService<IAuthenticationProvider>();
+AuthApiClient authApiClient = services.GetRequiredService<AuthApiClient>();
 
 Console.WriteLine("MySQL Console Login Demo (.NET 10)");
-Console.WriteLine("This app intentionally uses plaintext password checks for learning only.");
+Console.WriteLine("This client authenticates through the ASP.NET API.");
 
 bool running = true;
 while (running)
@@ -22,7 +21,7 @@ while (running)
 	switch (selection)
 	{
 		case "1":
-			await LoginAsync(authenticationProvider);
+			await LoginAsync(authApiClient);
 			break;
 		case "2":
 			running = false;
@@ -44,15 +43,12 @@ static IServiceProvider BuildServices()
 
 	ServiceCollection serviceCollection = new();
 	serviceCollection.AddSingleton(configuration);
-	serviceCollection.AddSingleton<DatabaseConnection>();
-	serviceCollection.AddSingleton<UserRepository>();
-	serviceCollection.AddSingleton<IPasswordValidator, PlaintextPasswordValidator>();
-	serviceCollection.AddSingleton<IAuthenticationProvider, ConsoleAuthenticationProvider>();
+	serviceCollection.AddHttpClient<AuthApiClient>();
 
 	return serviceCollection.BuildServiceProvider();
 }
 
-static async Task LoginAsync(IAuthenticationProvider authenticationProvider)
+static async Task LoginAsync(AuthApiClient authApiClient)
 {
 	Console.Write("Username: ");
 	string username = Console.ReadLine() ?? string.Empty;
@@ -66,12 +62,19 @@ static async Task LoginAsync(IAuthenticationProvider authenticationProvider)
 		return;
 	}
 
-	bool isAuthenticated = await authenticationProvider.AuthenticateAsync(username, password);
-	if (!isAuthenticated)
+	try
 	{
-		Console.WriteLine("Login failed: invalid username or password.");
-		return;
-	}
+		LoginResult result = await authApiClient.LoginAsync(username, password);
+		if (!result.Success)
+		{
+			Console.WriteLine($"Login failed: {result.Message}");
+			return;
+		}
 
-	Console.WriteLine("Login successful.");
+		Console.WriteLine("Login successful.");
+	}
+	catch (Exception ex)
+	{
+		Console.WriteLine($"Unable to reach authentication API: {ex.Message}");
+	}
 }

@@ -1,0 +1,11 @@
+@mysql_dotnet_practice_api_HostAddress = http://localhost:5000
+
+POST {{mysql_dotnet_practice_api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+	"username": "demo",
+	"password": "demo123"
+}
+
+###
